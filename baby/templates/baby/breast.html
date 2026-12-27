@@ -1,0 +1,19 @@
+{% extends "baby/layout.html" %}
+{% load static %}
+{% block body_class %}night{% endblock %}
+{% block content %}
+<h1>Tétée</h1>
+<p class="clock" id="total">0:00</p>
+<div class="actions">
+  <button type="button" class="side" data-side="L" aria-pressed="false">Gauche<span id="left">0:00</span></button>
+  <button type="button" class="side" data-side="R" aria-pressed="false">Droite<span id="right">0:00</span></button>
+</div>
+{% if last %}<p class="muted">La dernière fois, commencé {% if last.first_side == "L" %}à gauche{% else %}à droite{% endif %}.</p>{% endif %}
+<form method="post" class="stack" id="breast" data-key="tetee-{{ child.pk }}">{% csrf_token %}
+  <input type="hidden" name="left"><input type="hidden" name="right">
+  <input type="hidden" name="first_side"><input type="hidden" name="elapsed">
+  <button class="wide">Terminer la tétée</button>
+  <button type="button" class="link" id="reset">Remettre à zéro</button>
+</form>
+{% endblock %}
+{% block script %}<script src="{% static 'baby/tetee.js' %}"></script>{% endblock %}

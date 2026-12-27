@@ -31,6 +31,7 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),
     path("profil/", views.profile, name="profile"),
     path("immo/", include("immo.urls")),
+    path("baby/", include("baby.urls")),
     path("dividends/", include("dividends.urls")),
 ] 
 

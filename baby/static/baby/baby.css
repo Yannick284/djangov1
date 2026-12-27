@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+body{margin:0;background:#F4F5F8;color:#1B2138;font:17px/1.4 system-ui,sans-serif}
+body.night{background:#12152A;color:#EDEEF7}
+main{max-width:430px;margin:0 auto;padding:20px 20px 90px}
+h1{margin:0 0 4px;font-size:30px}
+a{color:inherit}
+.muted{opacity:.75;font-size:15px}
+.flash{background:#1B2138;color:#fff;padding:10px 14px;border-radius:12px}
+ul{list-style:none;padding:0}
+.last li{background:#fff;border-radius:14px;padding:12px 16px;margin-bottom:8px;display:flex;justify-content:space-between;gap:12px}
+.last span{text-align:right}
+b.feed{color:#A8481A}b.sleep{color:#4A4FB5}b.diaper{color:#0F6E72}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.actions form{display:grid}
+button,input,select{font:inherit}
+.big,.wide{display:flex;align-items:center;justify-content:center;border:0;border-radius:20px;color:#fff;font-weight:700;text-decoration:none;cursor:pointer}
+.big{min-height:104px;font-size:20px;width:100%}
+.wide{min-height:62px;width:100%;background:#1B2138}
+.big.feed,.wide.feed{background:#A8481A}.big.sleep{background:#4A4FB5}.big.diaper{background:#0F6E72}
+.stack{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+input,select{min-height:52px;padding:8px 12px;border:1px solid #9aa0b5;border-radius:12px;background:#fff;color:#1B2138;width:100%}
+.clock{font-size:76px;text-align:center;margin:8px 0;font-variant-numeric:tabular-nums}
+.side{aspect-ratio:1;border-radius:50%;border:3px solid #F09A62;background:transparent;color:inherit;font-size:22px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.side span{font-weight:400;font-size:30px}
+.side[aria-pressed="true"]{background:#F09A62;color:#12152A}
+.night .wide{background:#EDEEF7;color:#12152A}
+.link{background:none;border:0;color:inherit;text-decoration:underline;min-height:44px;cursor:pointer}
+.days{display:flex;justify-content:space-between}
+.log li{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px 14px;margin-bottom:8px}
+.log li:only-child{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#fff;color:#1B2138;border-top:1px solid #dfe2ea;padding-bottom:env(safe-area-inset-bottom)}
+nav a{padding:16px 20px;text-decoration:none}

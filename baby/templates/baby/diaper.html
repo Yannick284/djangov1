@@ -1,0 +1,8 @@
+{% extends "baby/layout.html" %}
+{% block content %}
+<h1>Couche</h1>
+<form method="post" class="stack">{% csrf_token %}
+  {% include "baby/_ago.html" %}
+  <div class="actions">{% for value, label in choices %}<button class="big diaper" name="diaper" value="{{ value }}">{{ label }}</button>{% endfor %}</div>
+</form>
+{% endblock %}

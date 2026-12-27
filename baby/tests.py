@@ -56,3 +56,39 @@ class BabyTests(TestCase):
         Caregiver.objects.create(child=self.child, user=mum)
         self.assertEqual(list(children_for(mum)), [self.child])
         self.assertFalse(children_for(stranger).exists())
+
+
+class BabyPagesTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("parent", password="x")
+        self.child = Child.objects.create(name="Bébé", birth_date=date(2026, 11, 24))
+        Caregiver.objects.create(child=self.child, user=self.user)
+        self.client.force_login(self.user)
+
+    def test_login_required(self):
+        self.client.logout()
+        self.assertEqual(self.client.get("/baby/").status_code, 302)
+
+    def test_quick_entries_and_pages(self):
+        self.client.post("/baby/biberon/", {"amount_ml": "100", "milk": "formula", "ago": "10"})
+        self.client.post("/baby/couche/", {"diaper": "wet"})
+        self.client.post("/baby/tetee/", {"left": "360", "right": "0", "first_side": "L", "elapsed": "400"})
+        self.client.post("/baby/dodo/", {"action": "start"})
+        self.client.post("/baby/dodo/", {"action": "start"})
+        self.assertEqual(self.child.events.count(), 4)
+        self.client.post("/baby/dodo/", {"action": "stop"})
+        self.assertIsNotNone(self.child.events.get(kind="sleep").ended_at)
+        for url in ["", "tetee/", "biberon/", "couche/", "journal/", "journal/?jour=n-importe"]:
+            self.assertEqual(self.client.get(f"/baby/{url}").status_code, 200, url)
+
+    def test_bad_input_saves_nothing(self):
+        self.client.post("/baby/biberon/", {"amount_ml": "9999", "milk": "formula"})
+        self.client.post("/baby/tetee/", {"left": "0", "right": "0"})
+        self.assertEqual(self.child.events.count(), 0)
+
+    def test_stranger_cannot_see_or_delete(self):
+        event = Event.objects.create(child=self.child, kind="diaper", diaper="wet")
+        self.client.force_login(User.objects.create_user("autre"))
+        self.assertContains(self.client.get("/baby/"), "Aucun enfant")
+        self.assertEqual(self.client.post(f"/baby/supprimer/{event.uid}/").status_code, 404)
+        self.assertEqual(Event.objects.count(), 1)

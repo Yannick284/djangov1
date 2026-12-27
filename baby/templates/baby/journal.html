@@ -1,0 +1,23 @@
+{% extends "baby/layout.html" %}
+{% block content %}
+<h1>{{ day|date:"d/m/Y" }}</h1>
+<p class="days"><a href="?jour={{ previous|date:'Y-m-d' }}">← Jour précédent</a>{% if next %}<a href="?jour={{ next|date:'Y-m-d' }}">Jour suivant →</a>{% endif %}</p>
+<p class="muted">Sommeil {{ summary.sleep }}, {{ summary.feeds }} repas ({{ summary.ml }} ml au biberon), couches : {{ summary.diapers }}</p>
+<ul class="log">
+{% for event in events %}
+  <li>
+    <time>{{ event.started_at|time:"H:i" }}</time>
+    <span><b>{{ event.get_kind_display }}</b><br>
+      {% if event.kind == "bottle" %}{{ event.amount_ml }} ml, {{ event.get_milk_display|lower }}
+      {% elif event.kind == "breast" %}gauche {% widthratio event.left_seconds 60 1 %} min, droite {% widthratio event.right_seconds 60 1 %} min
+      {% elif event.kind == "diaper" %}{{ event.get_diaper_display }}
+      {% elif event.ended_at %}jusqu'à {{ event.ended_at|time:"H:i" }}
+      {% else %}en cours{% endif %}
+    </span>
+    <form method="post" action="{% url 'baby:delete' event.uid %}" onsubmit="return confirm('Supprimer cette saisie ?')">{% csrf_token %}<button class="link">Supprimer</button></form>
+  </li>
+{% empty %}
+  <li>Rien de noté ce jour-là.</li>
+{% endfor %}
+</ul>
+{% endblock %}
