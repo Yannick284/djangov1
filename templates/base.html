@@ -79,6 +79,7 @@
 
     {% if user.is_authenticated %}
       <p class="drawer__title">Outils</p>
+      <a href="{% url 'baby:home' %}">Suivi bébé</a>
       <a href="{% url 'immo:property-list' %}" {% if ns == 'immo' %}aria-current="page"{% endif %}>Immo</a>
       <a href="{% url 'dividends-dashboard' %}" {% if name == 'dividends-dashboard' %}aria-current="page"{% endif %}>Dividendes</a>
       <a href="{% url 'dividends-calendar' %}" {% if name == 'dividends-calendar' %}aria-current="page"{% endif %}>Calendrier des dividendes</a>
