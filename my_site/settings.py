@@ -37,7 +37,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # ENV=prod sur Render, rien (= local) sur ta machine.
 ENV = os.getenv("ENV", "local")
-IS_PROD = ENV == "prod"
+IS_PROD = ENV == "prod" or "RENDER" in os.environ
 
 # En prod, la clé secrète DOIT venir de l'environnement : on refuse de démarrer sans.
 SECRET_KEY = os.environ.get("SECRET_KEY") or ("" if IS_PROD else "dev-secret-key-local-uniquement")
