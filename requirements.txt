@@ -13,3 +13,4 @@ django-allauth>=65,<66
 yfinance>=0.2.36
 markdown>=3.6
 nh3>=0.2.18
+pypdf>=6.0

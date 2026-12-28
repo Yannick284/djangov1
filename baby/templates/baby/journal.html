@@ -1,23 +1,68 @@
 {% extends "baby/layout.html" %}
-{% block content %}
-<h1>{{ day|date:"d/m/Y" }}</h1>
-<p class="days"><a href="?jour={{ previous|date:'Y-m-d' }}">← Jour précédent</a>{% if next %}<a href="?jour={{ next|date:'Y-m-d' }}">Jour suivant →</a>{% endif %}</p>
-<p class="muted">Sommeil {{ summary.sleep }}, {{ summary.feeds }} repas ({{ summary.ml }} ml au biberon), couches : {{ summary.diapers }}</p>
-<ul class="log">
+{% block baby %}
+<header class="day-head">
+  <a href="?day={{ previous|date:'Y-m-d' }}" aria-label="Previous day">‹</a>
+  <h1>{{ day|date:"D j M" }}</h1>
+  {% if next %}<a href="?day={{ next|date:'Y-m-d' }}" aria-label="Next day">›</a>{% else %}<span></span>{% endif %}
+</header>
+
+<div class="tiles">
+  <div class="tile sleep"><strong>{{ summary.sleep }}</strong><span>sleep</span></div>
+  <div class="tile feed"><strong>{{ summary.feeds }}</strong><span>feeds</span></div>
+  <div class="tile feed"><strong>{{ summary.ml }} ml</strong><span>by bottle</span></div>
+  <div class="tile diaper"><strong>{{ summary.diapers }}</strong><span>diapers</span></div>
+</div>
+
+<section class="card">
+  <h2>The day</h2>
+  {% for lane in lanes %}
+  <div class="lane">
+    <span>{{ lane.title }}</span>
+    <div class="track" role="img" aria-label="{{ lane.title }} over 24 hours">
+      {% for b in lane.blocks %}<i class="{{ b.lane }}" style="left:{{ b.start }}%;width:{{ b.size }}%"></i>{% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <div class="lane hours"><span></span><div><b>0h</b><b>6h</b><b>12h</b><b>18h</b><b>24h</b></div></div>
+</section>
+
+<section class="card">
+  <h2>7-day rhythm</h2>
+  <div class="week">
+    <div class="axis"><b style="top:0">0h</b><b style="top:25%">6h</b><b style="top:50%">12h</b><b style="top:75%">18h</b></div>
+    {% for d in week %}
+    <a href="?day={{ d.date|date:'Y-m-d' }}" {% if d.date == day %}aria-current="date"{% endif %} aria-label="{{ d.date|date:'l j F' }}">
+      <div class="column">{% for b in d.blocks %}<i class="{{ b.lane }}" style="top:{{ b.start }}%;height:{{ b.size }}%"></i>{% endfor %}</div>
+      <span>{{ d.date|date:"D"|slice:":2" }}<br>{{ d.date|date:"j" }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<h2>Timeline</h2>
+<ol class="timeline">
 {% for event in events %}
-  <li>
+  <li class="{{ event.kind }}">
     <time>{{ event.started_at|time:"H:i" }}</time>
-    <span><b>{{ event.get_kind_display }}</b><br>
-      {% if event.kind == "bottle" %}{{ event.amount_ml }} ml, {{ event.get_milk_display|lower }}
-      {% elif event.kind == "breast" %}gauche {% widthratio event.left_seconds 60 1 %} min, droite {% widthratio event.right_seconds 60 1 %} min
+    <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24">
+      {% if event.kind == "sleep" %}<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/>
+      {% elif event.kind == "bottle" %}<path d="M10 2h4v3h-4zM8 8c0-2 8-2 8 0v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM8 12h4M8 16h4"/>
+      {% elif event.kind == "breast" %}<path d="M12 20s-8-5-8-11a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11z"/>
+      {% else %}<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>{% endif %}
+    </svg></span>
+    <div class="body">
+      <b>{{ event.get_kind_display }}</b>
+      <span>{% if event.kind == "bottle" %}{{ event.amount_ml }} ml, {{ event.get_milk_display|lower }}
+      {% elif event.kind == "breast" %}{% if event.left_seconds or event.right_seconds %}left {% widthratio event.left_seconds 60 1 %} min, right {% widthratio event.right_seconds 60 1 %} min{% else %}{{ event.started_at|timesince:event.ended_at }}{% if event.first_side %}, started {{ event.get_first_side_display|lower }}{% endif %}{% endif %}
       {% elif event.kind == "diaper" %}{{ event.get_diaper_display }}
-      {% elif event.ended_at %}jusqu'à {{ event.ended_at|time:"H:i" }}
-      {% else %}en cours{% endif %}
-    </span>
-    <form method="post" action="{% url 'baby:delete' event.uid %}" onsubmit="return confirm('Supprimer cette saisie ?')">{% csrf_token %}<button class="link">Supprimer</button></form>
+      {% elif event.ended_at %}{{ event.started_at|timesince:event.ended_at }}, until {{ event.ended_at|time:"H:i" }}
+      {% else %}in progress{% endif %}</span>
+      {% if event.note %}<small>{{ event.note }}</small>{% endif %}
+    </div>
+    <form method="post" action="{% url 'baby:delete' event.uid %}" onsubmit="return confirm('Delete this entry?')">{% csrf_token %}<button class="remove" aria-label="Delete {{ event.get_kind_display }} at {{ event.started_at|time:'H:i' }}">×</button></form>
   </li>
 {% empty %}
-  <li>Rien de noté ce jour-là.</li>
+  <li class="empty">Nothing logged that day.</li>
 {% endfor %}
-</ul>
+</ol>
 {% endblock %}

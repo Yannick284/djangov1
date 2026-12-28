@@ -1,22 +1,19 @@
-{% load static %}<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>{% block title %}Suivi bébé{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'baby/baby.css' %}">
-</head>
-<body class="{% block body_class %}{% endblock %}">
-  <main>
-    {% for message in messages %}<p class="flash" role="status">{{ message }}</p>{% endfor %}
-    {% block content %}{% endblock %}
-  </main>
-  <nav>
-    <a href="{% url 'baby:home' %}">Accueil</a>
-    <a href="{% url 'baby:journal' %}">Journal</a>
-    <a href="{% url 'starting-page' %}">Le site</a>
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% block page_title %}Baby tracker{% endblock %} · Yannick Wahl{% endblock %}
+{% block css_files %}<meta name="robots" content="noindex"><link rel="stylesheet" href="{% static 'baby/baby.css' %}">{% endblock %}
+{% block content %}
+<div class="baby" lang="en">
+  <nav class="baby-tabs" aria-label="Baby tracker">
+    {% with page=request.resolver_match.url_name %}
+    <a href="{% url 'baby:home' %}" {% if page == 'home' %}aria-current="page"{% endif %}>Today</a>
+    <a href="{% url 'baby:journal' %}" {% if page == 'journal' %}aria-current="page"{% endif %}>Journal</a>
+    <a href="{% url 'baby:growth' %}" {% if page == 'growth' %}aria-current="page"{% endif %}>Growth</a>
+    <a href="{% url 'baby:data' %}" {% if page == 'data' or page == 'import' %}aria-current="page"{% endif %}>Data</a>
+    <a href="{% url 'baby:child' %}" {% if page == 'child' or page == 'child-new' %}aria-current="page"{% endif %}>Profile</a>
+    {% endwith %}
   </nav>
-  {% block script %}{% endblock %}
-</body>
-</html>
+  {% block baby %}{% endblock %}
+</div>
+{% endblock %}
+{% block js_files %}{% block script %}{% endblock %}{% endblock %}

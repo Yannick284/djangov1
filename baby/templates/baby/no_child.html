@@ -1,7 +1,7 @@
 {% extends "baby/layout.html" %}
-{% block content %}
-<h1>Suivi bébé</h1>
-<p>Aucun enfant n'est lié à ton compte.</p>
-{% if user.is_superuser %}<p><a class="wide" href="{% url 'admin:baby_child_add' %}">Ajouter un enfant</a></p>
-<p>Ajoute-toi dans les accompagnants, en bas du formulaire.</p>{% endif %}
+{% block baby %}
+<h1>Baby tracker</h1>
+<p>No child is linked to your account.</p>
+{% if can_add %}<p><a class="wide" href="{% url 'baby:child-new' %}">Add a baby</a></p>
+{% else %}<p>Ask a parent to give you access.</p>{% endif %}
 {% endblock %}

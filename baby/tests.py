@@ -70,25 +70,136 @@ class BabyPagesTests(TestCase):
         self.assertEqual(self.client.get("/baby/").status_code, 302)
 
     def test_quick_entries_and_pages(self):
-        self.client.post("/baby/biberon/", {"amount_ml": "100", "milk": "formula", "ago": "10"})
-        self.client.post("/baby/couche/", {"diaper": "wet"})
-        self.client.post("/baby/tetee/", {"left": "360", "right": "0", "first_side": "L", "elapsed": "400"})
-        self.client.post("/baby/dodo/", {"action": "start"})
-        self.client.post("/baby/dodo/", {"action": "start"})
+        self.client.post("/baby/bottle/", {"amount_ml": "100", "milk": "formula", "ago": "10"})
+        self.client.post("/baby/diaper/", {"diaper": "wet"})
+        self.client.post("/baby/breastfeed/", {"left": "360", "right": "0", "first_side": "L", "elapsed": "400"})
+        self.client.post("/baby/sleep/", {"action": "start"})
+        self.client.post("/baby/sleep/", {"action": "start"})
         self.assertEqual(self.child.events.count(), 4)
-        self.client.post("/baby/dodo/", {"action": "stop"})
+        self.client.post("/baby/sleep/", {"action": "stop"})
         self.assertIsNotNone(self.child.events.get(kind="sleep").ended_at)
-        for url in ["", "tetee/", "biberon/", "couche/", "journal/", "journal/?jour=n-importe"]:
+        for url in ["", "breastfeed/", "bottle/", "diaper/", "journal/", "journal/?day=nope", "growth/", "data/"]:
             self.assertEqual(self.client.get(f"/baby/{url}").status_code, 200, url)
 
     def test_bad_input_saves_nothing(self):
-        self.client.post("/baby/biberon/", {"amount_ml": "9999", "milk": "formula"})
-        self.client.post("/baby/tetee/", {"left": "0", "right": "0"})
+        self.client.post("/baby/bottle/", {"amount_ml": "9999", "milk": "formula"})
+        self.client.post("/baby/breastfeed/", {"left": "0", "right": "0"})
         self.assertEqual(self.child.events.count(), 0)
 
     def test_stranger_cannot_see_or_delete(self):
         event = Event.objects.create(child=self.child, kind="diaper", diaper="wet")
         self.client.force_login(User.objects.create_user("autre"))
-        self.assertContains(self.client.get("/baby/"), "Aucun enfant")
-        self.assertEqual(self.client.post(f"/baby/supprimer/{event.uid}/").status_code, 404)
+        self.assertContains(self.client.get("/baby/"), "No child")
+        self.assertEqual(self.client.post(f"/baby/delete/{event.uid}/").status_code, 404)
         self.assertEqual(Event.objects.count(), 1)
+
+
+class ImportTests(TestCase):
+    LINES = [
+        "lundi 30 novembre 2026",
+        "23:45 Repas Lait infantile 45 ml Rot",
+        "23:10 Changement de couche Mixte Grosse couche,",
+        "partout",
+        "22:20 Repas Allaitement  20 min Démarré G",
+        "19:47 Activité Reflux",
+        "13:00 Sommeil A dormi 1 h 5 min",
+        "Allaitement 20 min (G 20m  D 0m)  1 fois,  Lait infantile 45 ml / 1 fois",
+        "Changement de couche 1 fois,  mouillée 0,  sale 0,  mixte 1,  sèche 0",
+    ]
+
+    def test_import_is_complete_and_repeatable(self):
+        from .importer import import_lines
+
+        child = Child.objects.create(name="Bébé", birth_date=date(2026, 11, 24))
+        result = import_lines(child, None, self.LINES)
+        self.assertEqual((result["read"], result["added"], result["mismatches"]), (4, 4, []))
+        self.assertEqual(result["ignored"], {"Activité": 1})
+        self.assertEqual(child.events.get(kind="diaper").note, "Grosse couche, partout")
+        self.assertEqual(import_lines(child, None, self.LINES)["added"], 0)
+
+
+class GrowthAndExportTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("parent")
+        self.child = Child.objects.create(name="Bébé", birth_date=date(2026, 11, 24), sex="M")
+        Caregiver.objects.create(child=self.child, user=self.user)
+        self.client.force_login(self.user)
+
+    def test_who_reference_values(self):
+        from . import growth
+
+        # Médianes OMS à la naissance : garçons 3,3464 kg et 49,8842 cm, filles 3,2322 kg.
+        self.assertAlmostEqual(growth.percentile("weight", "M", 0, 3.3464), 50, places=3)
+        self.assertAlmostEqual(growth.value_at("length", "M", 0, 50), 49.8842, places=3)
+        self.assertAlmostEqual(growth.value_at("weight", "F", 0, 50), 3.2322, places=3)
+        # Repères publiés par l'OMS à la naissance (garçons) : P3 2,5 kg, P97 4,3 kg.
+        self.assertAlmostEqual(growth.value_at("weight", "M", 0, 3), 2.5, delta=0.05)
+        self.assertAlmostEqual(growth.value_at("weight", "M", 0, 97), 4.3, delta=0.1)
+
+    def test_measurements(self):
+        self.client.post("/baby/growth/", {"measured_on": "2026-11-24", "weight_kg": "3,35"})
+        self.client.post("/baby/growth/", {"measured_on": "2026-11-24", "length_cm": "50"})
+        entry = self.child.measurements.get()
+        self.assertEqual((float(entry.weight_kg), float(entry.length_cm)), (3.35, 50.0))
+        for bad in ({"weight_kg": "300"}, {"weight_kg": "abc"}, {"weight_kg": "NaN"}, {}):
+            self.client.post("/baby/growth/", {"measured_on": "2026-11-25", **bad})
+        self.assertEqual(self.child.measurements.count(), 1)
+        self.assertContains(self.client.get("/baby/growth/"), "50th")
+
+    def test_export_is_private_and_safe(self):
+        Event.objects.create(child=self.child, kind="diaper", diaper="wet", note="=1+1")
+        response = self.client.get("/baby/export/events.csv")
+        self.assertIn("attachment", response["Content-Disposition"])
+        self.assertIn("'=1+1", response.content.decode("utf-8-sig"))
+        self.client.force_login(User.objects.create_user("autre"))
+        self.assertEqual(self.client.get("/baby/export/events.csv").status_code, 404)
+
+
+class ProfileTests(TestCase):
+    def setUp(self):
+        self.mum = User.objects.create_user("mum")
+        self.dad = User.objects.create_user("dad", email="dad@example.com")
+        self.child = Child.objects.create(name="Bébé", birth_date=date(2026, 11, 24))
+        Caregiver.objects.create(child=self.child, user=self.mum)
+        self.client.force_login(self.mum)
+        self.data = {"name": "Nouveau", "birth_date": "2026-11-24", "sex": "M"}
+
+    def test_edit_invite_remove(self):
+        self.assertEqual(self.client.get("/baby/child/").status_code, 200)
+        self.client.post("/baby/child/", self.data)
+        self.child.refresh_from_db()
+        self.assertEqual((self.child.name, self.child.sex), ("Nouveau", "M"))
+        self.client.post("/baby/child/", {"invite": "1", "username": "dad@example.com", "role": "helper"})
+        link = Caregiver.objects.get(user=self.dad)
+
+        self.client.force_login(self.dad)
+        self.assertEqual(self.client.post("/baby/child/", self.data).status_code, 403)
+        self.assertEqual(self.client.get("/baby/child/new/").status_code, 403)
+
+        self.client.force_login(self.mum)
+        self.client.post(f"/baby/child/remove/{link.pk}/")
+        self.assertFalse(Caregiver.objects.filter(user=self.dad).exists())
+
+    def test_strangers_cannot_create_or_switch(self):
+        self.client.force_login(self.dad)
+        self.assertEqual(self.client.post("/baby/child/new/", self.data).status_code, 403)
+        self.assertEqual(self.client.post("/baby/child/switch/", {"child": self.child.pk}).status_code, 404)
+
+    def test_parent_adds_second_baby(self):
+        self.client.post("/baby/child/new/", self.data)
+        self.assertEqual(self.client.session["baby_child"], Child.objects.get(name="Nouveau").pk)
+        self.assertContains(self.client.get("/baby/"), "Nouveau")
+
+
+class JournalVisualTests(TestCase):
+    def test_sleep_is_split_between_two_days(self):
+        from .timeline import week_blocks
+
+        child = Child.objects.create(name="Bébé", birth_date=date(2026, 11, 24))
+        start = datetime(2026, 12, 24, 18, 0, tzinfo=PARIS)
+        Event.objects.create(child=child, kind="sleep", started_at=start,
+                             ended_at=datetime(2026, 12, 25, 6, 0, tzinfo=PARIS))
+        with self.settings(TIME_ZONE="Europe/Paris"):
+            week = week_blocks(child, date(2026, 12, 25), start)
+        self.assertEqual(week[-2]["blocks"], [{"lane": "sleep", "start": "75.00", "size": "25.00"}])
+        self.assertEqual(week[-1]["blocks"], [{"lane": "sleep", "start": "0.00", "size": "25.00"}])

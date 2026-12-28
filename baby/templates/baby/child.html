@@ -1,0 +1,28 @@
+{% extends "baby/layout.html" %}
+{% block baby %}
+<h1>{% if child %}{{ child.name }}{% else %}Add a baby{% endif %}</h1>
+{% if children|length > 1 %}
+<form method="post" action="{% url 'baby:switch' %}" class="actions">{% csrf_token %}
+  {% for other in children %}<button class="wide" name="child" value="{{ other.pk }}" {% if other.pk == child.pk %}aria-pressed="true"{% endif %}>{{ other.name }}</button>{% endfor %}
+</form>
+{% endif %}
+{% if form %}
+<form method="post" class="stack">{% csrf_token %}
+  {{ form.as_div }}
+  <button class="wide">Save</button>
+</form>
+{% else %}<p>Only parents can edit this profile.</p>{% endif %}
+
+{% if caregivers %}
+<h2>Who has access</h2>
+<ul class="last">{% for link in caregivers %}<li><span>{{ link.user.get_username }} ({{ link.get_role_display|lower }})</span>
+  {% if link.user != user %}<form method="post" action="{% url 'baby:remove-caregiver' link.pk %}" onsubmit="return confirm('Remove access?')">{% csrf_token %}<button class="link">Remove</button></form>{% endif %}</li>{% endfor %}</ul>
+<h2>Invite someone</h2>
+<p class="muted">They need an account on this site. They will see all of {{ child.name }}'s data.</p>
+<form method="post" class="stack">{% csrf_token %}
+  {{ invite.as_div }}
+  <button class="wide" name="invite" value="1">Give access</button>
+</form>
+{% endif %}
+{% if can_add and child %}<p><a href="{% url 'baby:child-new' %}">Add another baby</a></p>{% endif %}
+{% endblock %}

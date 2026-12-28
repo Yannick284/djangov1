@@ -1,12 +1,12 @@
 {% extends "baby/layout.html" %}
-{% block content %}
-<h1>Biberon</h1>
+{% block baby %}
+<h1>Bottle</h1>
 <form method="post" class="stack">{% csrf_token %}
-  <label for="amount_ml">Quantité (ml)</label>
+  <label for="amount_ml">Amount (ml)</label>
   <input id="amount_ml" name="amount_ml" type="number" inputmode="numeric" min="1" max="500" step="1" value="{{ amount }}" required>
-  <label for="milk">Lait</label>
+  <label for="milk">Milk</label>
   <select id="milk" name="milk">{% for value, label in milks %}<option value="{{ value }}" {% if value == milk %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
   {% include "baby/_ago.html" %}
-  <button class="wide feed">Enregistrer</button>
+  <button class="wide feed">Save</button>
 </form>
 {% endblock %}

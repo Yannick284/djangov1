@@ -1,22 +1,22 @@
 {% extends "baby/layout.html" %}
-{% block content %}
+{% block baby %}
 <h1>{{ child.name }}</h1>
-<p class="muted">Aujourd'hui : sommeil {{ summary.sleep }}, {{ summary.feeds }} repas ({{ summary.ml }} ml au biberon), couches : {{ summary.diapers }}</p>
+<p class="muted">Today: {{ summary.sleep }} of sleep, {{ summary.feeds }} feeds ({{ summary.ml }} ml by bottle), {{ summary.diapers }} diapers</p>
 <ul class="last">
-  <li><b class="feed">Dernier repas</b>
-    <span>{% if last_feed %}il y a {{ last_feed.started_at|timesince }}{% if last_feed.kind == "bottle" %}, {{ last_feed.amount_ml }} ml{% else %}, commencé {% if last_feed.first_side == "L" %}à gauche{% else %}à droite{% endif %}{% endif %}{% else %}aucun{% endif %}</span></li>
-  <li><b class="sleep">{% if last_sleep and not last_sleep.ended_at %}Dort{% else %}Réveillé{% endif %}</b>
-    <span>{% if not last_sleep %}aucun dodo noté{% elif last_sleep.ended_at %}depuis {{ last_sleep.ended_at|timesince }}{% else %}depuis {{ last_sleep.started_at|timesince }}{% endif %}</span></li>
-  <li><b class="diaper">Couche</b>
-    <span>{% if last_diaper %}il y a {{ last_diaper.started_at|timesince }}, {{ last_diaper.get_diaper_display|lower }}{% else %}aucune{% endif %}</span></li>
+  <li><b class="feed">Last feed</b>
+    <span>{% if last_feed %}{{ last_feed.started_at|timesince }} ago{% if last_feed.kind == "bottle" %}, {{ last_feed.amount_ml }} ml{% elif last_feed.first_side %}, started {{ last_feed.get_first_side_display|lower }}{% endif %}{% else %}none yet{% endif %}</span></li>
+  <li><b class="sleep">{% if last_sleep and not last_sleep.ended_at %}Asleep{% else %}Awake{% endif %}</b>
+    <span>{% if not last_sleep %}no sleep logged{% elif last_sleep.ended_at %}for {{ last_sleep.ended_at|timesince }}{% else %}for {{ last_sleep.started_at|timesince }}{% endif %}</span></li>
+  <li><b class="diaper">Diaper</b>
+    <span>{% if last_diaper %}{{ last_diaper.started_at|timesince }} ago, {{ last_diaper.get_diaper_display|lower }}{% else %}none yet{% endif %}</span></li>
 </ul>
 <div class="actions">
-  <a class="big feed" href="{% url 'baby:breast' %}">Tétée</a>
-  <a class="big feed" href="{% url 'baby:bottle' %}">Biberon</a>
-  <a class="big diaper" href="{% url 'baby:diaper' %}">Couche</a>
+  <a class="big feed" href="{% url 'baby:breast' %}">Breastfeed</a>
+  <a class="big feed" href="{% url 'baby:bottle' %}">Bottle</a>
+  <a class="big diaper" href="{% url 'baby:diaper' %}">Diaper</a>
   <form method="post" action="{% url 'baby:sleep' %}">{% csrf_token %}
-    {% if last_sleep and not last_sleep.ended_at %}<button class="big sleep" name="action" value="stop">Réveil</button>
-    {% else %}<button class="big sleep" name="action" value="start">Dodo</button>{% endif %}
+    {% if last_sleep and not last_sleep.ended_at %}<button class="big sleep" name="action" value="stop">Wake up</button>
+    {% else %}<button class="big sleep" name="action" value="start">Sleep</button>{% endif %}
   </form>
 </div>
 {% endblock %}

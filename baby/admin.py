@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Caregiver, Child, Event
+from .models import Caregiver, Child, Event, Measurement
 
 
 class CaregiverInline(admin.TabularInline):
@@ -10,7 +10,7 @@ class CaregiverInline(admin.TabularInline):
 
 @admin.register(Child)
 class ChildAdmin(admin.ModelAdmin):
-    list_display = ("name", "birth_date")
+    list_display = ("name", "birth_date", "sex")
     inlines = [CaregiverInline]
 
 
@@ -19,3 +19,8 @@ class EventAdmin(admin.ModelAdmin):
     list_display = ("started_at", "child", "kind", "source")
     list_filter = ("kind", "child", "source")
     date_hierarchy = "started_at"
+
+
+@admin.register(Measurement)
+class MeasurementAdmin(admin.ModelAdmin):
+    list_display = ("measured_on", "child", "weight_kg", "length_cm")

@@ -1,0 +1,19 @@
+{% extends "baby/layout.html" %}
+{% block baby %}
+<h1>Import a report</h1>
+<p class="muted">Baby Tracker PDF report (French, all activities) for {{ child.name }}. Importing the same report twice creates no duplicates.</p>
+<form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
+  <label for="report">PDF file</label>
+  <input id="report" name="report" type="file" accept="application/pdf" required>
+  <button class="wide">Import</button>
+</form>
+{% if result %}
+<ul class="last">
+  <li><b>Lines recognised</b><span>{{ result.read }}</span></li>
+  <li><b>New entries</b><span>{{ result.added }}</span></li>
+  {% for name, count in result.ignored.items %}<li><b>Not imported: {{ name }}</b><span>{{ count }}</span></li>{% endfor %}
+</ul>
+{% if result.mismatches %}<p>Days to check, where totals differ from the report: {% for day in result.mismatches %}{{ day|date:"j M" }} {% endfor %}</p>
+{% else %}<p>Feeds, bottles and diapers match the report totals over {{ result.days }} days.</p>{% endif %}
+{% endif %}
+{% endblock %}

@@ -43,6 +43,7 @@
         <a href="{% url 'atlas' %}" {% if name == 'atlas' %}aria-current="page"{% endif %}>Atlas</a>
         {% if user.is_authenticated %}
           <span class="topnav__sep" aria-hidden="true"></span>
+          <a href="{% url 'baby:home' %}" {% if ns == 'baby' %}aria-current="page"{% endif %}>Baby</a>
           <a href="{% url 'immo:property-list' %}" {% if ns == 'immo' %}aria-current="page"{% endif %}>Immo</a>
           <a href="{% url 'dividends-dashboard' %}" {% if name|slice:':9' == 'dividends' %}aria-current="page"{% endif %}>Dividendes</a>
         {% endif %}
@@ -79,7 +80,7 @@
 
     {% if user.is_authenticated %}
       <p class="drawer__title">Outils</p>
-      <a href="{% url 'baby:home' %}">Suivi bébé</a>
+      <a href="{% url 'baby:home' %}" {% if ns == 'baby' %}aria-current="page"{% endif %}>Baby</a>
       <a href="{% url 'immo:property-list' %}" {% if ns == 'immo' %}aria-current="page"{% endif %}>Immo</a>
       <a href="{% url 'dividends-dashboard' %}" {% if name == 'dividends-dashboard' %}aria-current="page"{% endif %}>Dividendes</a>
       <a href="{% url 'dividends-calendar' %}" {% if name == 'dividends-calendar' %}aria-current="page"{% endif %}>Calendrier des dividendes</a>

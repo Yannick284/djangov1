@@ -1,0 +1,41 @@
+{% extends "baby/layout.html" %}
+{% block baby %}
+<h1>Growth</h1>
+{% if not child.sex %}
+<p>WHO curves differ for boys and girls. Which one applies to {{ child.name }}?</p>
+<form method="post" class="actions">{% csrf_token %}
+  <button class="wide" name="sex" value="M">Boy</button><button class="wide" name="sex" value="F">Girl</button>
+</form>
+{% endif %}
+<form method="post" class="stack">{% csrf_token %}
+  <label for="measured_on">Date</label>
+  <input id="measured_on" name="measured_on" type="date" value="{{ today|date:'Y-m-d' }}" min="{{ child.birth_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required>
+  <label for="weight_kg">Weight (kg)</label>
+  <input id="weight_kg" name="weight_kg" inputmode="decimal" placeholder="e.g. 4.25">
+  <label for="length_cm">Length / height (cm)</label>
+  <input id="length_cm" name="length_cm" inputmode="decimal" placeholder="e.g. 54.5">
+  <button class="wide">Save measurement</button>
+</form>
+{% for measure in measures %}
+  <h2>{{ measure.title }} ({{ measure.unit }})</h2>
+  {% with chart=measure.chart %}{% if chart %}
+  <svg class="chart" viewBox="0 0 340 236" role="img" aria-label="{{ measure.title }} against WHO percentiles">
+    {% for tick in chart.y_ticks %}<line class="grid" x1="36" x2="306" y1="{{ tick.y }}" y2="{{ tick.y }}"/><text x="30" y="{{ tick.y }}" dy="3" text-anchor="end">{{ tick.label }}</text>{% endfor %}
+    {% for tick in chart.x_ticks %}<text x="{{ tick.x }}" y="224" text-anchor="middle">{{ tick.label }}</text>{% endfor %}
+    <text x="338" y="234" text-anchor="end">months</text>
+    {% for curve in chart.curves %}<polyline class="who p{{ curve.percent }}" points="{{ curve.path }}"/><text x="309" y="{{ curve.end_y }}" dy="3">P{{ curve.percent }}</text>{% endfor %}
+    <polyline class="mine" points="{{ chart.line }}"/>
+    {% for dot in chart.dots %}<circle cx="{{ dot.x }}" cy="{{ dot.y }}" r="4"/>{% endfor %}
+  </svg>
+  {% endif %}{% endwith %}
+  <table>
+    <tr><th>Date</th><th>{{ measure.unit }}</th><th>Percentile</th><th>WHO median</th></tr>
+    {% for row in measure.rows %}<tr><td>{{ row.date|date:"j M Y" }}</td><td>{{ row.value.normalize }}</td><td>{{ row.rank }}</td><td>{{ row.median|floatformat:1|default:"-" }}</td></tr>
+    {% empty %}<tr><td colspan="4">No measurement yet.</td></tr>{% endfor %}
+  </table>
+{% endfor %}
+{% if entries %}<h2>Remove a mistake</h2>
+<ul class="last">{% for entry in entries %}<li><span>{{ entry.measured_on|date:"j M Y" }}</span>
+  <form method="post" action="{% url 'baby:delete-measurement' entry.pk %}" onsubmit="return confirm('Delete this measurement?')">{% csrf_token %}<button class="link">Delete</button></form></li>{% endfor %}</ul>{% endif %}
+<p class="muted">WHO Child Growth Standards. Age is counted from birth, without correction for premature babies. A percentile is not a diagnosis: your paediatrician reads the trend.</p>
+{% endblock %}
