@@ -1,3 +1,7 @@
+from django.urls import reverse
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.contrib.auth import get_user_model
+from decimal import Decimal
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
@@ -203,3 +207,33 @@ class JournalVisualTests(TestCase):
             week = week_blocks(child, date(2026, 12, 25), start)
         self.assertEqual(week[-2]["blocks"], [{"lane": "sleep", "start": "75.00", "size": "25.00"}])
         self.assertEqual(week[-1]["blocks"], [{"lane": "sleep", "start": "0.00", "size": "25.00"}])
+
+
+class GrowthImportTests(TestCase):
+    CSV = (
+        "(N) Name,Tom,,\n(B) Birthday,2026-11-23,,\n(G) Gender,M,,\n"
+        "Date,Weight,Height,Head Circ\n"
+        "2026-11-23,3.59 kg,51 cm,\n2026-11-28,3.62 kg,,\n2026-12-22,4.78 kg,57.5 cm,\n"
+    )
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_user("parent", password="x")
+        self.child = Child.objects.create(name="Tom", birth_date=date(2026, 11, 23), sex="M")
+        Caregiver.objects.create(child=self.child, user=self.user, role=Caregiver.Role.PARENT)
+        self.client.force_login(self.user)
+
+    def send(self, text):
+        upload = SimpleUploadedFile("tom.csv", text.encode(), content_type="text/csv")
+        return self.client.post(reverse("baby:import"), {"report": upload})
+
+    def test_import_and_reimport(self):
+        self.assertEqual(self.send(self.CSV).context["growth_result"]["added"], 3)
+        self.assertEqual(self.send(self.CSV).context["growth_result"]["unchanged"], 3)
+        self.assertEqual(self.child.measurements.count(), 3)
+        last = self.child.measurements.get(measured_on=date(2026, 12, 22))
+        self.assertEqual((last.weight_kg, last.length_cm), (Decimal("4.78"), Decimal("57.5")))
+
+    def test_bad_rows_are_reported(self):
+        result = self.send("date;weight_kg;length_cm\n2026-11-01;3,5;\n2026-12-01;9 lb;\n2026-12-02;4,0;\n")
+        self.assertEqual(result.context["growth_result"]["skipped"], ["2026-11-01", "2026-12-01"])
+        self.assertEqual(self.child.measurements.get().weight_kg, Decimal("4.0"))

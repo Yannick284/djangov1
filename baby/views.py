@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 
 from . import growth
 from .forms import CaregiverForm, ChildForm
-from .importer import import_pdf
+from .importer import import_pdf, import_growth_csv
 from .models import Caregiver, Child, Event, Measurement
 from .services import children_for, daily_summary, day_bounds
 from .timeline import week_blocks
@@ -197,22 +197,28 @@ def import_report(request):
     child = _child(request)
     if child is None:
         return redirect("baby:home")
-    result = None
+    result = growth_result = None
     if request.method == "POST":
         file = request.FILES.get("report")
         if not file or file.size > 5 * 1024 * 1024:
-            messages.error(request, "Choose a PDF file under 5 MB.")
+            messages.error(request, "Choose a PDF or CSV file under 5 MB.")
         else:
+            is_csv = file.name.lower().endswith(".csv")
             try:
                 with transaction.atomic():
-                    result = import_pdf(child, request.user, file)
+                    if is_csv:
+                        growth_result = import_growth_csv(child, request.user, file)
+                    else:
+                        result = import_pdf(child, request.user, file)
             except Exception:
-                logger.exception("Import du rapport impossible")
+                logger.exception("Import impossible")
                 messages.error(request, "This file could not be read.")
             else:
-                if not result["read"]:
+                if result and not result["read"]:
                     messages.error(request, "No activity recognised in this file.")
-    return render(request, "baby/import.html", {"child": child, "result": result})
+    return render(request, "baby/import.html", {
+        "child": child, "result": result, "growth_result": growth_result,
+    })
 
 
 def _decimal(value):

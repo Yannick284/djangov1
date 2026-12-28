@@ -1,12 +1,22 @@
 {% extends "baby/layout.html" %}
 {% block baby %}
-<h1>Import a report</h1>
-<p class="muted">Baby Tracker PDF report (French, all activities) for {{ child.name }}. Importing the same report twice creates no duplicates.</p>
+<h1>Import data</h1>
+<p class="muted">For {{ child.name }}. Importing the same file twice creates no duplicates.</p>
+<p class="muted">Activities: Baby Tracker PDF report (French, all activities).<br>Weight and height: CSV file with the columns Date, Weight (kg), Height (cm).</p>
 <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
-  <label for="report">PDF file</label>
-  <input id="report" name="report" type="file" accept="application/pdf" required>
+  <label for="report">PDF or CSV file</label>
+  <input id="report" name="report" type="file" accept=".pdf,.csv,application/pdf,text/csv" required>
   <button class="wide">Import</button>
 </form>
+{% if growth_result %}
+<ul class="last">
+  <li><b>New measurements</b><span>{{ growth_result.added }}</span></li>
+  <li><b>Updated</b><span>{{ growth_result.updated }}</span></li>
+  <li><b>Already there</b><span>{{ growth_result.unchanged }}</span></li>
+</ul>
+{% if growth_result.skipped %}<p>Not imported (before birth, in the future or unreadable): {{ growth_result.skipped|join:", " }}. Check the birth date in the profile.</p>{% endif %}
+<p><a href="{% url 'baby:growth' %}">See the growth curves</a></p>
+{% endif %}
 {% if result %}
 <ul class="last">
   <li><b>Lines recognised</b><span>{{ result.read }}</span></li>

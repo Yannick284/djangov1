@@ -1,12 +1,16 @@
 """Import du rapport PDF de l'application « Baby Tracker » (nighp.com)."""
+import csv
+import io
 import re
 import uuid
 from collections import Counter
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from .models import Event
+from .models import Event, Measurement
 
 MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
           "septembre", "octobre", "novembre", "décembre"]
@@ -121,3 +125,63 @@ def import_pdf(child, user, file):
         raise ValueError("Rapport trop long.")
     lines = [line for page in reader.pages for line in (page.extract_text() or "").splitlines()]
     return import_lines(child, user, lines)
+
+
+def _number(text, unit):
+    """« 3.59 kg », « 3,59 » ou vide. Une autre unité (lb, in) est refusée."""
+    text = (text or "").strip().lower().replace(",", ".")
+    if not text:
+        return None
+    found = re.fullmatch(rf"(\d+(?:\.\d+)?)\s*(?:{unit})?", text)
+    if not found:
+        raise ValueError(text)
+    return Decimal(found[1])
+
+
+def import_growth_csv(child, user, file):
+    """CSV de poids et taille : export de cette appli ou tableau « Baby Tracker »."""
+    text = file.read().decode("utf-8-sig")
+    header = next((line for line in text.splitlines() if line.lower().startswith(("date", '"date'))), "")
+    delimiter = max(",;\t", key=header.count)
+    columns, result = None, {"added": 0, "updated": 0, "unchanged": 0, "skipped": []}
+    for row in csv.reader(io.StringIO(text), delimiter=delimiter):
+        names = [cell.strip().lower() for cell in row]
+        if columns is None:
+            # Les lignes « Name », « Birthday », « Gender » précèdent l'en-tête.
+            if names and names[0] == "date":
+                columns = {}
+                for index, name in enumerate(names):
+                    if name.startswith("weight"):
+                        columns["weight_kg"] = (index, "kg")
+                    elif name.startswith(("height", "length")):
+                        columns["length_cm"] = (index, "cm")
+            continue
+        if not any(names):
+            continue
+        try:
+            day = date.fromisoformat(names[0])
+            values = {}
+            for field, (index, unit) in columns.items():
+                number = _number(row[index] if index < len(row) else "", unit)
+                if number is not None:
+                    values[field] = number
+            if not values:
+                continue  # ligne sans poids ni taille (tour de tête seul)
+            if not child.birth_date <= day <= timezone.localdate():
+                raise ValueError(day)
+            entry = Measurement.objects.filter(child=child, measured_on=day).first()
+            is_new = entry is None
+            entry = entry or Measurement(child=child, measured_on=day, created_by=user)
+            changed = any(getattr(entry, name) != value for name, value in values.items())
+            for name, value in values.items():
+                setattr(entry, name, value)
+            entry.full_clean()
+        except (ValueError, ArithmeticError, ValidationError):
+            result["skipped"].append(names[0])
+            continue
+        if changed:
+            entry.save()
+        result["added" if is_new else "updated" if changed else "unchanged"] += 1
+    if not columns:
+        raise ValueError("Colonnes introuvables.")
+    return result
