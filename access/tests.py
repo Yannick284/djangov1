@@ -13,6 +13,8 @@ TOOL_PAGES = ["/reels/", "/immo/properties/", "/dividends/", "/baby/"]
 
 class AccessTests(TestCase):
     def setUp(self):
+        # Articles ouverts ici : on vérifie la règle « privé = proches ».
+        SectionAccess.objects.filter(section="articles").update(minimum=Level.PUBLIC)
         self.member = User.objects.create_user("new", "new@example.com", "pw-new-12345")
         self.close = User.objects.create_user("friend", "friend@example.com", "pw-friend-123")
         self.close.groups.add(Group.objects.get_or_create(name=CLOSE_GROUP)[0])
@@ -69,3 +71,29 @@ class AccessTests(TestCase):
             self.assertEqual(self.client.get(url).status_code, 200, url)
         self.client.post("/admin/auth/user/", {"action": "make_close", "_selected_action": [self.member.pk]})
         self.assertTrue(self.member.groups.filter(name=CLOSE_GROUP).exists())
+
+
+class ArticlesHiddenTests(TestCase):
+    def setUp(self):
+        self.member = User.objects.create_user("new", "new@example.com", "pw-new-12345")
+        self.admin = User.objects.create_superuser("root", "root@example.com", "pw-root-12345")
+        self.post = Post.objects.create(title="Mon article", excerpt="x", content="x", is_public=True)
+        self.urls = ["/posts", f"/posts/{self.post.slug}", "/read-later", "/rss.xml"]
+
+    def test_only_admin_sees_articles(self):
+        for url in self.urls:
+            self.assertEqual(self.client.get(url).status_code, 302, url)
+        self.assertNotContains(self.client.get("/"), "Mon article")
+        self.assertNotContains(self.client.get("/"), 'href="/posts"')
+        self.client.force_login(self.member)
+        for url in self.urls:
+            self.assertEqual(self.client.get(url).status_code, 404, url)
+        self.assertNotContains(self.client.get("/"), "Mon article")
+        self.client.force_login(self.admin)
+        for url in self.urls:
+            self.assertEqual(self.client.get(url).status_code, 200, url)
+        self.assertContains(self.client.get("/"), "Mon article")
+
+    def test_can_be_reopened_from_admin(self):
+        SectionAccess.objects.filter(section="articles").update(minimum=Level.PUBLIC)
+        self.assertContains(self.client.get("/"), "Mon article")

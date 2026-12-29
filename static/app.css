@@ -435,3 +435,7 @@ a.ui-chip:hover { color: var(--yw-text); border-color: var(--yw-text-2); }
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Sélecteur de langue : visible aussi sur mobile */
+.lang-switch { padding: 0.35rem 0.6rem; border: 1px solid var(--yw-line); border-radius: var(--radius-control); color: var(--yw-text-2); font-size: 0.85rem; font-weight: 600; text-decoration: none; }
+.lang-switch:hover { color: var(--yw-text); }

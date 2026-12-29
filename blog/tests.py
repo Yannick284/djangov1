@@ -5,8 +5,17 @@ from django.urls import reverse
 
 from .models import Comment, Post, Project
 from .templatetags.blog_extras import render_markdown
+from access.models import Level, SectionAccess
 
 User = get_user_model()
+
+
+class OpenArticles(TestCase):
+    """Rubrique « Articles » ouverte : on teste ici les règles propres à chaque article."""
+
+    @classmethod
+    def setUpTestData(cls):
+        SectionAccess.objects.filter(section="articles").update(minimum=Level.PUBLIC)
 
 
 def make_post(**kw):
@@ -15,7 +24,7 @@ def make_post(**kw):
     return Post.objects.create(**defaults)
 
 
-class PostPermissionTests(TestCase):
+class PostPermissionTests(OpenArticles):
     def setUp(self):
         self.user = User.objects.create_user("bob", "bob@example.com", "pw-bob-12345")
         self.admin = User.objects.create_superuser("root", "root@example.com", "pw-root-12345")
@@ -68,7 +77,7 @@ class PostPermissionTests(TestCase):
         self.assertIn("<strong>gras</strong>", r.json()["html"])
 
 
-class MarkdownTests(TestCase):
+class MarkdownTests(OpenArticles):
     def test_scripts_and_event_handlers_are_removed(self):
         html = render_markdown('<script>alert(1)</script>\n\n<img src="x" onerror="alert(1)">\n\n[x](javascript:alert(1))')
         self.assertNotIn("<script", html)
@@ -83,7 +92,7 @@ class MarkdownTests(TestCase):
         self.assertIn("<br", html)
 
 
-class CommentModerationTests(TestCase):
+class CommentModerationTests(OpenArticles):
     def setUp(self):
         self.post = make_post()
         self.url = reverse("post-detail-page", args=[self.post.slug])
@@ -129,7 +138,7 @@ class CommentModerationTests(TestCase):
         self.assertTrue(Comment.objects.get().is_approved)
 
 
-class PublicPagesTests(TestCase):
+class PublicPagesTests(OpenArticles):
     def test_rss_lists_only_public_posts_with_absolute_links(self):
         make_post(title="Visible")
         make_post(title="Privé", is_public=False)

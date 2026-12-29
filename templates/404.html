@@ -1,16 +1,16 @@
 {% extends "base.html" %}
 
-{% block title %}Page introuvable · Yannick Wahl{% endblock %}
+{% block title %}{% t "Page introuvable" "Page not found" %} · Yannick Wahl{% endblock %}
 
 {% block content %}
 <div class="ui-narrow" style="padding-block: clamp(3rem, 10vw, 7rem);">
-  <h1 style="font-size: var(--step-4); letter-spacing: -0.025em;">Page introuvable</h1>
+  <h1 style="font-size: var(--step-4); letter-spacing: -0.025em;">{% t "Page introuvable" "Page not found" %}</h1>
   <p style="max-width: 36ch; color: var(--yw-text-2); font-size: var(--step-1);">
-    Cette adresse n'existe pas ou n'est plus accessible. Tu peux repartir de l'accueil ou parcourir les articles.
+    {% t "Cette adresse n'existe pas ou n'est plus accessible." "This address does not exist or is no longer available." %}
   </p>
   <p style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
-    <a class="ui-btn ui-btn--solid" href="{% url 'starting-page' %}">Retour à l'accueil</a>
-    <a class="ui-btn" href="{% url 'posts-page' %}">Voir les articles</a>
+    <a class="ui-btn ui-btn--solid" href="{% url 'starting-page' %}">{% t "Retour à l'accueil" "Back to home" %}</a>
+    {% if can.articles %}<a class="ui-btn" href="{% url 'posts-page' %}">{% t "Voir les articles" "View articles" %}</a>{% endif %}
   </p>
 </div>
 {% endblock %}

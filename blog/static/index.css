@@ -38,17 +38,14 @@
 
 .hero__art {
   width: 100%;
-  max-width: 11rem;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  object-position: center 20%;
-  border-radius: var(--radius-media);
+  height: auto;
+  max-width: 30rem;
   justify-self: start;
 }
 
 @media (min-width: 760px) {
-  .hero__grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
-  .hero__art { justify-self: end; max-width: 19rem; }
+  .hero__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .hero__art { justify-self: end; }
 }
 
 /* ----- Derniers articles ----- */

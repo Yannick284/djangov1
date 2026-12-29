@@ -17,23 +17,23 @@
 {% if comment_form.errors %}
   <div class="ui-narrow">
     <div id="alert" role="alert">
-      <strong>Le commentaire n'a pas été enregistré.</strong>
-      Corrige les champs signalés dans le formulaire, puis réessaie.
-      <a href="#comment-form">Aller au formulaire</a>
+      <strong>{% t "Le commentaire n'a pas été enregistré." "Your comment was not saved." %}</strong>
+      {% t "Corrigez les champs signalés, puis réessayez." "Please correct the highlighted fields and try again." %}
+      <a href="#comment-form">{% t "Aller au formulaire" "Go to the form" %}</a>
     </div>
   </div>
 {% endif %}
 
 <article class="article">
   <header class="ui-narrow article__head">
-    <p class="article__back"><a href="{% url 'posts-page' %}">Tous les articles</a></p>
+    <p class="article__back"><a href="{% url 'posts-page' %}">{% t "Tous les articles" "All articles" %}</a></p>
     <h1>{{ post.title }}</h1>
     <p class="article__excerpt">{{ post.excerpt }}</p>
 
     <div class="article__meta">
-      {% if post.owner %}<span>Par {{ post.owner.first_name|default:post.owner.username }}</span>{% endif %}
-      <time datetime="{{ post.date|date:'Y-m-d' }}">{% language 'fr' %}{{ post.date|date:"j F Y" }}{% endlanguage %}</time>
-      <span>{{ post.reading_minutes }} min de lecture</span>
+      {% if post.owner %}<span>{% t "Par" "By" %} {{ post.owner.first_name|default:post.owner.username }}</span>{% endif %}
+      <time datetime="{{ post.date|date:'Y-m-d' }}">{% language lang %}{{ post.date|date:"j F Y" }}{% endlanguage %}</time>
+      <span>{{ post.reading_minutes }} {% t "min de lecture" "min read" %}</span>
     </div>
 
     <div class="article__actions">
@@ -43,12 +43,12 @@
         {% endfor %}
       </div>
 
-      {% if can_edit %}<a class="ui-btn ui-btn--small" href="{% url 'post-edit' post.slug %}">Modifier</a>{% endif %}
+      {% if can_edit %}<a class="ui-btn ui-btn--small" href="{% url 'post-edit' post.slug %}">{% t "Modifier" "Edit" %}</a>{% endif %}
       <form action="{% url 'read-later' %}" method="POST">
         {% csrf_token %}
         <input type="hidden" value="{{ post.id }}" name="post_id">
         <button class="ui-btn ui-btn--small" type="submit">
-          {% if saved_for_later %}Retirer de ma liste{% else %}Lire plus tard{% endif %}
+          {% if saved_for_later %}{% t "Retirer de ma liste" "Remove from list" %}{% else %}{% t "Lire plus tard" "Read later" %}{% endif %}
         </button>
       </form>
     </div>
@@ -68,7 +68,7 @@
 </article>
 
 <section class="ui-narrow comments" aria-labelledby="comments-title">
-  <h2 id="comments-title">Commentaires{% if comments %} ({{ comments|length }}){% endif %}</h2>
+  <h2 id="comments-title">{% t "Commentaires" "Comments" %}{% if comments %} ({{ comments|length }}){% endif %}</h2>
 
   {% if comments %}
     <ul class="comments__list">
@@ -80,7 +80,7 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="comments__empty">Aucun commentaire pour l'instant. Tu peux ouvrir la discussion.</p>
+    <p class="comments__empty">{% t "Aucun commentaire pour l'instant. Ouvrez la discussion." "No comments yet. Start the conversation." %}</p>
   {% endif %}
 
   {% if pending_comments %}
@@ -103,19 +103,19 @@
 
   <form id="comment-form" class="comment-form" action="{% url 'post-detail-page' post.slug %}" method="POST">
     {% csrf_token %}
-    <h3>Laisser un commentaire</h3>
+    <h3>{% t "Laisser un commentaire" "Leave a comment" %}</h3>
     {% if comment_form.non_field_errors %}<div class="ui-errors" role="alert">{{ comment_form.non_field_errors }}</div>{% endif %}
     <div class="hp" aria-hidden="true">{{ comment_form.website.label_tag }} {{ comment_form.website }}</div>
     {% for form_field in comment_form %}{% if form_field.name != "website" %}
       <div class="ui-field {% if form_field.errors %}has-error{% endif %}">
-        {{ form_field.label_tag }}
+        <label for="{{ form_field.id_for_label }}">{% if form_field.name == "user_name" %}{% t "Votre nom" "Your name" %}{% elif form_field.name == "user_email" %}{% t "Votre e-mail" "Your email" %}{% else %}{% t "Votre commentaire" "Your comment" %}{% endif %}</label>
         {{ form_field }}
         {{ form_field.errors }}
-        {% if form_field.name == 'user_email' %}<span class="helptext">Ton e-mail n'est jamais affiché.</span>{% endif %}
+        {% if form_field.name == 'user_email' %}<span class="helptext">{% t "Votre e-mail n'est jamais affiché." "Your email is never displayed." %}</span>{% endif %}
       </div>
     {% endif %}{% endfor %}
-    <button class="ui-btn ui-btn--solid" type="submit">Envoyer le commentaire</button>
-    <p class="helptext">Les commentaires sont lus avant d'être publiés.</p>
+    <button class="ui-btn ui-btn--solid" type="submit">{% t "Publier le commentaire" "Submit comment" %}</button>
+    <p class="helptext">{% t "Les commentaires sont modérés avant publication." "Comments are reviewed before publication." %}</p>
   </form>
 </section>
 

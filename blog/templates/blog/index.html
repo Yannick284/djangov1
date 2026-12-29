@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static i18n %}
 
-{% block title %}Yannick Wahl · Notes & projets{% endblock %}
+{% block title %}Yannick Wahl · {% t "Projets web" "Web projects" %}{% endblock %}
 
 {% block css_files %}
   <link rel="stylesheet" href="{% static 'post.css' %}" />
@@ -13,22 +13,24 @@
 <section class="hero">
   <div class="ui-wrap hero__grid">
     <div class="hero__text">
-      <h1>Notes &amp; projets</h1>
-      <p class="hero__lead">Ce que je construis, et ce que j'en apprends.</p>
+      <h1>{% t "Des applications web utiles et soignées" "Useful, well-crafted web applications" %}</h1>
+      <p class="hero__lead">{% t "Je conçois et développe des applications utiles, du premier croquis à la mise en ligne." "I design and build practical applications, from first sketch to production." %}</p>
       <div class="hero__actions">
-        <a class="ui-btn ui-btn--solid" href="{% url 'posts-page' %}">Lire les articles</a>
-        {% if can.cv %}<a class="ui-btn" href="{% url 'cv' %}">Voir mon CV</a>{% else %}<a class="ui-btn" href="{% url 'projects' %}">Voir les projets</a>{% endif %}
+        <a class="ui-btn ui-btn--solid" href="{% url 'projects' %}">{% t "Découvrir les projets" "Explore the projects" %}</a>
+        {% if can.cv %}<a class="ui-btn" href="{% url 'cv' %}">{% t "Consulter mon CV" "View my resume" %}</a>{% endif %}
+        {% if can.articles %}<a class="ui-btn" href="{% url 'posts-page' %}">{% t "Lire les articles" "Read the articles" %}</a>{% endif %}
       </div>
     </div>
-    <img class="hero__art" src="{% static 'images/hero.svg' %}" width="300" height="375" alt="" />
+    <img class="hero__art" src="{% static 'images/hero.svg' %}" width="500" height="400" alt="" />
   </div>
 </section>
 
+{% if can.articles %}
 <section class="latest" aria-labelledby="latest-title">
   <div class="ui-wrap">
     <div class="section-head">
-      <h2 id="latest-title">Derniers articles</h2>
-      <a href="{% url 'posts-page' %}">Tous les articles</a>
+      <h2 id="latest-title">{% t "Publications récentes" "Recent writing" %}</h2>
+      <a href="{% url 'posts-page' %}">{% t "Tous les articles" "All articles" %}</a>
     </div>
 
     {% if posts %}
@@ -38,23 +40,24 @@
         {% endfor %}
       </ul>
     {% else %}
-      <p class="empty">Aucun article publié pour l'instant.</p>
+      <p class="empty">{% t "Les premiers articles arrivent bientôt." "First articles coming soon." %}</p>
     {% endif %}
   </div>
 </section>
+{% endif %}
 
 {% if featured_projects %}
 <section class="latest" aria-labelledby="projects-title">
   <div class="ui-wrap">
     <div class="section-head">
-      <h2 id="projects-title">Projets</h2>
-      <a href="{% url 'projects' %}">Tous les projets</a>
+      <h2 id="projects-title">{% t "Projets sélectionnés" "Selected projects" %}</h2>
+      <a href="{% url 'projects' %}">{% t "Tous les projets" "All projects" %}</a>
     </div>
     <ul class="post-list">
       {% for project in featured_projects %}
         <li class="post-row">
           <a class="post-row__link" href="{% url 'project-detail' project.slug %}">
-            <span class="post-row__date">{{ project.get_status_display }}</span>
+            <span class="post-row__date">{% status_label project.status %}</span>
             <div class="post-row__body">
               <h3 class="post-row__title">{{ project.title }}</h3>
               <p class="post-row__excerpt">{{ project.summary }}</p>
@@ -71,15 +74,15 @@
 <section class="latest" aria-labelledby="atlas-title">
   <div class="ui-wrap">
     <div class="section-head">
-      <h2 id="atlas-title">À essayer</h2>
+      <h2 id="atlas-title">{% t "En démonstration" "Live demo" %}</h2>
     </div>
     <ul class="post-list">
       <li class="post-row">
         <a class="post-row__link" href="{% url 'atlas' %}">
-          <span class="post-row__date">Jeu</span>
+          <span class="post-row__date">{% t "Jeu" "Game" %}</span>
           <div class="post-row__body">
             <h3 class="post-row__title">Atlas</h3>
-            <p class="post-row__excerpt">Une carte du monde à gratter pour les pays visités, et deux jeux : retrouver un pays, reconnaître une silhouette.</p>
+            <p class="post-row__excerpt">{% t "Une carte interactive des pays visités, complétée par deux jeux de géographie." "An interactive map of visited countries, with two geography games." %}</p>
           </div>
         </a>
       </li>
@@ -91,37 +94,37 @@
 <section class="vault-band" data-zone="vault" aria-labelledby="tools-title">
   <div class="ui-wrap">
     <div class="vault-band__head">
-      <h2 id="tools-title">Mes outils</h2>
-      <p>Suivi immobilier, dividendes et reels à tester. Accessibles après connexion.</p>
+      <h2 id="tools-title">{% t "Mon espace" "My workspace" %}</h2>
+      <p>{% t "Investissement immobilier, dividendes et veille." "Property investment, dividends and ideas to try." %}</p>
     </div>
 
     <div class="tools">
       {% if can.immo %}
       <a class="tool" href="{% url 'immo:property-list' %}">
         <span class="tool__name">Immo</span>
-        <span class="tool__desc">Prêt, loyers, dépenses et scénarios de revente d'un bien.</span>
+        <span class="tool__desc">{% t "Prêt, loyers, dépenses et scénarios de revente." "Loan, rent, expenses and resale scenarios." %}</span>
         <span class="tool__foot">
           {% if tool_stats %}
-            <span><span class="tool__figure">{{ tool_stats.immo }}</span> bien{% if tool_stats.immo > 1 %}s{% endif %} suivi{% if tool_stats.immo > 1 %}s{% endif %}</span>
+            <span><span class="tool__figure">{{ tool_stats.immo }}</span> {% t "bien(s)" "properties" %}</span>
           {% else %}
-            <span class="tool__locked">Connexion requise</span>
+            <span class="tool__locked">{% t "Connexion requise" "Sign-in required" %}</span>
           {% endif %}
-          <span class="tool__open">Ouvrir</span>
+          <span class="tool__open">{% t "Ouvrir" "Open" %}</span>
         </span>
       </a>
       {% endif %}
 
       {% if can.dividends %}
       <a class="tool" href="{% url 'dividends-dashboard' %}">
-        <span class="tool__name">Dividendes</span>
-        <span class="tool__desc">Calendrier des versements, rendement et performance du portefeuille.</span>
+        <span class="tool__name">{% t "Dividendes" "Dividends" %}</span>
+        <span class="tool__desc">{% t "Calendrier des versements, rendement et performance." "Payment calendar, yield and performance." %}</span>
         <span class="tool__foot">
           {% if tool_stats %}
-            <span><span class="tool__figure">{{ tool_stats.dividends }}</span> titre{% if tool_stats.dividends > 1 %}s{% endif %} suivi{% if tool_stats.dividends > 1 %}s{% endif %}</span>
+            <span><span class="tool__figure">{{ tool_stats.dividends }}</span> {% t "titre(s)" "holdings" %}</span>
           {% else %}
-            <span class="tool__locked">Connexion requise</span>
+            <span class="tool__locked">{% t "Connexion requise" "Sign-in required" %}</span>
           {% endif %}
-          <span class="tool__open">Ouvrir</span>
+          <span class="tool__open">{% t "Ouvrir" "Open" %}</span>
         </span>
       </a>
       {% endif %}
@@ -129,14 +132,14 @@
       {% if can.reels %}
       <a class="tool" href="{% url 'reels:list' %}">
         <span class="tool__name">Reels</span>
-        <span class="tool__desc">Les idées à tester, classées par catégorie et par statut.</span>
+        <span class="tool__desc">{% t "Idées à tester, classées par catégorie et statut." "Ideas to try, sorted by category and status." %}</span>
         <span class="tool__foot">
           {% if tool_stats %}
-            <span><span class="tool__figure">{{ tool_stats.reels }}</span> reel{% if tool_stats.reels > 1 %}s{% endif %} enregistré{% if tool_stats.reels > 1 %}s{% endif %}</span>
+            <span><span class="tool__figure">{{ tool_stats.reels }}</span> {% t "reel(s)" "reels" %}</span>
           {% else %}
-            <span class="tool__locked">Connexion requise</span>
+            <span class="tool__locked">{% t "Connexion requise" "Sign-in required" %}</span>
           {% endif %}
-          <span class="tool__open">Ouvrir</span>
+          <span class="tool__open">{% t "Ouvrir" "Open" %}</span>
         </span>
       </a>
       {% endif %}

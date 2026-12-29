@@ -4,6 +4,9 @@ from django.http import Http404
 from .models import Section
 from .rules import level_of, required_levels
 
+# Adresses qui appartiennent à une rubrique sans en porter le nom.
+ALIASES = {"posts": Section.ARTICLES, "read-later": Section.ARTICLES, "rss.xml": Section.ARTICLES}
+
 
 class SectionAccessMiddleware:
     """Bloque toutes les pages d'une rubrique (y compris API et exports) selon son niveau."""
@@ -15,7 +18,8 @@ class SectionAccessMiddleware:
         return self.get_response(request)
 
     def process_view(self, request, view_func, view_args, view_kwargs):
-        section = request.path_info.strip("/").split("/")[0]
+        first = request.path_info.strip("/").split("/")[0]
+        section = ALIASES.get(first, first)
         if section not in Section.values:
             return None
         if level_of(request.user) >= required_levels()[section]:

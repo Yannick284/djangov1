@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}CV · Yannick Wahl{% endblock %}
+{% block title %}{% t "CV" "Resume" %} · Yannick Wahl{% endblock %}
 {% block meta_description %}Curriculum vitae de Yannick Wahl, à lire en ligne ou à télécharger en PDF.{% endblock %}
 
 {% block css_files %}
@@ -11,8 +11,8 @@
 {% block content %}
 <div class="ui-wrap cv">
   <header class="cv__head">
-    <h1>Curriculum vitae</h1>
-    <a class="ui-btn ui-btn--solid" href="{{ cv_url }}" target="_blank" rel="noopener">Télécharger le PDF</a>
+    <h1>{% t "Curriculum vitae" "Resume" %}</h1>
+    <a class="ui-btn ui-btn--solid" href="{{ cv_url }}" target="_blank" rel="noopener">{% t "Télécharger le PDF" "Download PDF" %}</a>
   </header>
 
   <div class="cv__viewer">
@@ -20,8 +20,8 @@
   </div>
 
   <p class="cv__fallback">
-    L'aperçu du PDF n'est pas affiché sur petit écran.
-    <a href="{{ cv_url }}" target="_blank" rel="noopener">Ouvrir le CV dans un nouvel onglet</a>.
+    {% t "L'aperçu du PDF n'est pas disponible sur petit écran." "The PDF preview is not available on small screens." %}
+    <a href="{{ cv_url }}" target="_blank" rel="noopener">{% t "Ouvrir le CV dans un nouvel onglet" "Open the resume in a new tab" %}</a>.
   </p>
 </div>
 {% endblock %}

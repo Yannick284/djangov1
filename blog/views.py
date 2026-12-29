@@ -16,6 +16,7 @@ from .feeds import LatestPostsFeed
 from .forms import CommentForm, PostForm
 from .templatetags.blog_extras import render_markdown
 from access.rules import can_see_private
+from my_site.lang import tr
 
 
 def post_is_accessible(post: Post, user) -> bool:
@@ -153,7 +154,7 @@ class SinglePostView(View):
             last = request.session.get("last_comment_at") or 0
             now = timezone.now().timestamp()
             if now - last < self.COMMENT_DELAY_SECONDS:
-                comment_form.add_error(None, "Un instant : attends quelques secondes avant d'envoyer un autre commentaire.")
+                comment_form.add_error(None, tr(request, "Merci de patienter quelques secondes avant un nouveau commentaire.", "Please wait a few seconds before posting another comment."))
             else:
                 comment = comment_form.save(commit=False)
                 comment.post = post
@@ -164,7 +165,7 @@ class SinglePostView(View):
                 if is_admin:
                     messages.success(request, "Commentaire publié.")
                 else:
-                    messages.success(request, "Merci ! Ton commentaire sera visible après validation.")
+                    messages.success(request, tr(request, "Merci. Votre commentaire sera visible après validation.", "Thank you. Your comment will appear once approved."))
                 return HttpResponseRedirect(f"{back}#comments-title")
 
         return render(request, "blog/post-detail.html", self.build_context(request, post, comment_form))

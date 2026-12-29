@@ -13,6 +13,7 @@ class Level(models.IntegerChoices):
 
 
 class Section(models.TextChoices):
+    ARTICLES = "articles", "Articles"
     CV = "cv", "CV"
     REELS = "reels", "Reels"
     IMMO = "immo", "Immo"
@@ -22,6 +23,7 @@ class Section(models.TextChoices):
 
 # Valeurs de départ. Dans les outils, chacun ne voit de toute façon que ses propres données.
 DEFAULTS = {
+    Section.ARTICLES: Level.ADMIN,
     Section.CV: Level.CLOSE,
     Section.REELS: Level.MEMBER,
     Section.IMMO: Level.MEMBER,
@@ -43,5 +45,5 @@ class SectionAccess(models.Model):
         return self.get_section_display()
 
     def clean(self):
-        if self.minimum == Level.PUBLIC and self.section != Section.CV:
+        if self.minimum == Level.PUBLIC and self.section not in (Section.CV, Section.ARTICLES):
             raise ValidationError({"minimum": "Les outils demandent toujours un compte."})
