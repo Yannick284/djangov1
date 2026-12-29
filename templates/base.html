@@ -13,7 +13,7 @@
   <meta property="og:title" content="{% block og_title %}Yannick Wahl · Notes &amp; projets{% endblock %}" />
   <meta property="og:description" content="{% block og_description %}Notes, projets et outils personnels de Yannick Wahl.{% endblock %}" />
   <meta property="og:url" content="{{ request.build_absolute_uri }}" />
-  <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'images/me.png' %}{% endblock %}" />
+  <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'images/og.png' %}{% endblock %}" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230F5E4D'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23FAFBFA'%3EY%3C/text%3E%3C/svg%3E" />
 
@@ -38,14 +38,14 @@
       <nav class="topnav" aria-label="Navigation principale">
         <a href="{% url 'posts-page' %}" {% if name == 'posts-page' or name == 'post-detail-page' %}aria-current="page"{% endif %}>Articles</a>
         <a href="{% url 'projects' %}" {% if name == 'projects' or name == 'project-detail' %}aria-current="page"{% endif %}>Projets</a>
-        <a href="{% url 'cv' %}" {% if name == 'cv' %}aria-current="page"{% endif %}>CV</a>
-        <a href="{% url 'reels:list' %}" {% if ns == 'reels' %}aria-current="page"{% endif %}>Reels</a>
+        {% if can.cv %}<a href="{% url 'cv' %}" {% if name == 'cv' %}aria-current="page"{% endif %}>CV</a>{% endif %}
+        {% if can.reels %}<a href="{% url 'reels:list' %}" {% if ns == 'reels' %}aria-current="page"{% endif %}>Reels</a>{% endif %}
         <a href="{% url 'atlas' %}" {% if name == 'atlas' %}aria-current="page"{% endif %}>Atlas</a>
         {% if user.is_authenticated %}
           <span class="topnav__sep" aria-hidden="true"></span>
-          <a href="{% url 'baby:home' %}" {% if ns == 'baby' %}aria-current="page"{% endif %}>Baby</a>
-          <a href="{% url 'immo:property-list' %}" {% if ns == 'immo' %}aria-current="page"{% endif %}>Immo</a>
-          <a href="{% url 'dividends-dashboard' %}" {% if name|slice:':9' == 'dividends' %}aria-current="page"{% endif %}>Dividendes</a>
+          {% if can.baby %}<a href="{% url 'baby:home' %}" {% if ns == 'baby' %}aria-current="page"{% endif %}>Baby</a>{% endif %}
+          {% if can.immo %}<a href="{% url 'immo:property-list' %}" {% if ns == 'immo' %}aria-current="page"{% endif %}>Immo</a>{% endif %}
+          {% if can.dividends %}<a href="{% url 'dividends-dashboard' %}" {% if name|slice:':9' == 'dividends' %}aria-current="page"{% endif %}>Dividendes</a>{% endif %}
         {% endif %}
       </nav>
 
@@ -74,16 +74,16 @@
     <a href="{% url 'posts-page' %}" {% if name == 'posts-page' or name == 'post-detail-page' %}aria-current="page"{% endif %}>Articles</a>
     <a href="{% url 'read-later' %}" {% if name == 'read-later' %}aria-current="page"{% endif %}>À lire plus tard</a>
     <a href="{% url 'projects' %}" {% if name == 'projects' or name == 'project-detail' %}aria-current="page"{% endif %}>Projets</a>
-    <a href="{% url 'cv' %}" {% if name == 'cv' %}aria-current="page"{% endif %}>CV</a>
-    <a href="{% url 'reels:list' %}" {% if ns == 'reels' %}aria-current="page"{% endif %}>Reels</a>
+    {% if can.cv %}<a href="{% url 'cv' %}" {% if name == 'cv' %}aria-current="page"{% endif %}>CV</a>{% endif %}
+    {% if can.reels %}<a href="{% url 'reels:list' %}" {% if ns == 'reels' %}aria-current="page"{% endif %}>Reels</a>{% endif %}
     <a href="{% url 'atlas' %}" {% if name == 'atlas' %}aria-current="page"{% endif %}>Atlas</a>
 
     {% if user.is_authenticated %}
       <p class="drawer__title">Outils</p>
-      <a href="{% url 'baby:home' %}" {% if ns == 'baby' %}aria-current="page"{% endif %}>Baby</a>
-      <a href="{% url 'immo:property-list' %}" {% if ns == 'immo' %}aria-current="page"{% endif %}>Immo</a>
-      <a href="{% url 'dividends-dashboard' %}" {% if name == 'dividends-dashboard' %}aria-current="page"{% endif %}>Dividendes</a>
-      <a href="{% url 'dividends-calendar' %}" {% if name == 'dividends-calendar' %}aria-current="page"{% endif %}>Calendrier des dividendes</a>
+      {% if can.baby %}<a href="{% url 'baby:home' %}" {% if ns == 'baby' %}aria-current="page"{% endif %}>Baby</a>{% endif %}
+      {% if can.immo %}<a href="{% url 'immo:property-list' %}" {% if ns == 'immo' %}aria-current="page"{% endif %}>Immo</a>{% endif %}
+      {% if can.dividends %}<a href="{% url 'dividends-dashboard' %}" {% if name == 'dividends-dashboard' %}aria-current="page"{% endif %}>Dividendes</a>{% endif %}
+      {% if can.dividends %}<a href="{% url 'dividends-calendar' %}" {% if name == 'dividends-calendar' %}aria-current="page"{% endif %}>Calendrier des dividendes</a>{% endif %}
 
       {% if user.is_superuser %}
         <p class="drawer__title">Administration</p>
@@ -118,7 +118,7 @@
   <footer class="sitefoot">
     <div class="sitefoot__inner">
       <span>© {% now "Y" %} Yannick Wahl</span>
-      <span><a href="{% url 'legal' %}">Mentions légales</a> · v0.6</span>
+      <span><a href="{% url 'legal' %}">Mentions légales</a></span>
     </div>
   </footer>
 

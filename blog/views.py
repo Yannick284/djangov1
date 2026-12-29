@@ -15,6 +15,7 @@ from .models import Comment, Post, Project, Tag
 from .feeds import LatestPostsFeed
 from .forms import CommentForm, PostForm
 from .templatetags.blog_extras import render_markdown
+from access.rules import can_see_private
 
 
 def post_is_accessible(post: Post, user) -> bool:
@@ -22,7 +23,7 @@ def post_is_accessible(post: Post, user) -> bool:
 
     - Public post -> accessible by anyone
     - Superuser-only post -> only authenticated superusers
-    - Non-public post -> authenticated users
+    - Non-public post -> « Proches » (groupe géré dans l'admin)
     """
     if post.is_public:
         # Even if someone accidentally marks a post public + superuser-only,
@@ -34,7 +35,7 @@ def post_is_accessible(post: Post, user) -> bool:
     if getattr(post, "is_superuser_only", False):
         return user.is_authenticated and user.is_superuser
 
-    return user.is_authenticated
+    return can_see_private(user)
 
 
 class StartingPageView(ListView):
@@ -46,20 +47,12 @@ class StartingPageView(ListView):
         qs = Post.objects.order_by("-date", "-id").prefetch_related("tags")
         user = self.request.user
 
-        if not user.is_authenticated:
-            # Public only, and never show superuser-only
-            return qs.filter(is_public=True, is_superuser_only=False)[:3]
-
         if user.is_superuser:
             return qs[:3]
-
-        # Authenticated but not superuser:
-        # - public (excluding superuser-only)
-        # - non-public (excluding superuser-only)
-        return qs.filter(
-            Q(is_public=True, is_superuser_only=False)
-            | Q(is_public=False, is_superuser_only=False)
-        )[:3]
+        qs = qs.filter(is_superuser_only=False)
+        if not can_see_private(user):
+            qs = qs.filter(is_public=True)
+        return qs[:3]
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -89,11 +82,12 @@ class AllPostsView(ListView):
         qs = Post.objects.prefetch_related("tags")
         user = self.request.user
 
-        if not user.is_authenticated:
-            return qs.filter(is_public=True, is_superuser_only=False)
         if user.is_superuser:
             return qs
-        return qs.filter(is_superuser_only=False)
+        qs = qs.filter(is_superuser_only=False)
+        if not can_see_private(user):
+            qs = qs.filter(is_public=True)
+        return qs
 
     def get_queryset(self):
         qs = self.visible_posts()
@@ -215,10 +209,10 @@ class ReadLaterView(View):
         qs = Post.objects.filter(id__in=stored_posts)
         user = request.user
 
-        if not user.is_authenticated:
-            qs = qs.filter(is_public=True, is_superuser_only=False)
-        elif not user.is_superuser:
+        if not user.is_superuser:
             qs = qs.filter(is_superuser_only=False)
+            if not can_see_private(user):
+                qs = qs.filter(is_public=True)
 
         posts = qs.order_by("-date")
 
@@ -313,7 +307,7 @@ class ProjectListView(ListView):
 
     def get_queryset(self):
         qs = Project.objects.all()
-        if not self.request.user.is_authenticated:
+        if not can_see_private(self.request.user):
             qs = qs.filter(is_public=True)
         return qs
 
@@ -325,7 +319,7 @@ class ProjectDetailView(DetailView):
 
     def get_queryset(self):
         qs = Project.objects.all()
-        if not self.request.user.is_authenticated:
+        if not can_see_private(self.request.user):
             qs = qs.filter(is_public=True)
         return qs
 

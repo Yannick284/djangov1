@@ -73,7 +73,7 @@ class PostForm(forms.ModelForm):
         help_texts = {
             "excerpt": "Une ou deux phrases, affichées dans la liste des articles.",
             "content": "Markdown : **gras**, *italique*, # titre, - liste, [lien](https://…).",
-            "is_public": "Décoché : réservé aux personnes connectées.",
+            "is_public": "Décoché : réservé aux proches.",
         }
 
     def __init__(self, *args, **kwargs):
